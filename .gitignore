@@ -1,0 +1,9 @@
+.DS_Store
+
+# Service-account keys. This repo is public: never commit them.
+synapcart_secrets/
+
+# Working clones next to the submodules
+synapcart_backend/
+synapcart_mobile/
+synapcart_web/

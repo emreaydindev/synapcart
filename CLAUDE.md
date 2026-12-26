@@ -6,7 +6,7 @@ This is the **umbrella repo** for SynapCart, an AI-assisted shopping assistant (
 
 | Path | Repo | Stack |
 |---|---|---|
-| `backend/` | `synapcart_backend` | Cloudflare Worker (TypeScript, Hono), D1, Gemini REST, SerpAPI, Email Service, Cron Triggers |
+| `backend/` | `synapcart_backend` | Cloudflare Worker (TypeScript, Hono), D1, Gemini REST, SerpAPI, Resend email, Cron Triggers |
 | `mobile/` | `synapcart_mobile` | Kotlin Multiplatform `shared/` (Ktor, kotlinx.serialization, DataStore), SwiftUI iOS app (StoreKit 2, Firebase Messaging), Compose Android app (Hilt, Play Billing, FCM) |
 | `web/` | `synapcart_web` | Next.js (App Router) on Cloudflare Workers via OpenNext: landing, legal, support, account deletion, password reset |
 
@@ -14,11 +14,14 @@ This is the **umbrella repo** for SynapCart, an AI-assisted shopping assistant (
 git submodule update --init --recursive   # fetch all modules
 ```
 
+The repos may also be cloned next to the submodules as `synapcart_backend/`, `synapcart_mobile/` and `synapcart_web/`; those folders and `synapcart_secrets/` are gitignored here.
+
 Make code changes in the submodule's own repo. Commits here only bump submodule pointers (for example "chore: sync submodules") or change the README, `docs/` and `design/`. To bump pointers without checking the submodules out, run `git update-index --cacheinfo 160000,<sha>,backend` (likewise for `mobile` and `web`).
 
 ## Roadmap
 
-`docs/ROADMAP.md` is the publishing roadmap. It holds the phase status table, the plan for each phase (Phase 8: Cloudflare, Phase 9: iOS and the App Store), the owner's checklist and the setup notes for cloud sessions. Read it before starting roadmap work, and update its Status table when a phase lands.
+- `docs/LAUNCH.md` is everything left before publishing on the App Store and Google Play. Tick items off there as they are done.
+- `docs/ROADMAP.md` holds the phase status, the owner's decisions and the setup notes for cloud sessions.
 
 ## How the pieces connect
 
@@ -46,10 +49,10 @@ Make code changes in the submodule's own repo. Commits here only bump submodule 
 - **Price alerts:**
   - `PATCH /favorites/{id}` sets `target_price` (Premium).
   - Both apps register FCM tokens with `POST /user/me/device-token {token, platform}`.
-  - The backend's daily Cron Trigger (`src/jobs/priceCheck.ts`) sends FCM HTTP v1 pushes with an APNs payload. The data is `{type, favorite_id, link, price}`, and tapping the notification opens that product.
+  - The backend's hourly Cron Trigger (`src/jobs/priceCheck.ts`) checks each alert about once a day and sends FCM HTTP v1 pushes with an APNs payload. The data is `{type, favorite_id, link, price}`, and tapping the notification opens that product.
   - Without the Firebase config files (`google-services.json` / `GoogleService-Info.plist`) or `FIREBASE_SERVICE_ACCOUNT_JSON`, push is a no-op.
 - **Password reset** crosses all three:
-  1. The backend emails `{APP_FRONTEND_URL}/reset-password?token=…` through Cloudflare Email Service.
+  1. The backend emails `{APP_FRONTEND_URL}/reset-password?token=…` through Resend.
   2. The web page POSTs to `/api/v1/auth/reset-password` through its `/api` rewrite.
   3. On iOS, the AASA file makes that link open the app's reset screen. Android App Links and the `synapcart://reset-password` scheme do the same on Android.
 - **Account deletion:** the web `/delete-account` page handles `/auth/delete-request` and `/auth/delete-confirm` (the stores' web deletion URL). Both apps delete in-app with `DELETE /user/me`, which App Store Guideline 5.1.1(v) requires.

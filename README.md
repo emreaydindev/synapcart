@@ -10,7 +10,7 @@ This is the umbrella repository. It holds the three projects as git submodules, 
 | [`mobile/`](https://github.com/emreaydindev/synapcart_mobile) | `synapcart_mobile` | Kotlin Multiplatform: `shared/` (Ktor client, repositories, rules), the SwiftUI **iOS** app (StoreKit 2) and the Compose **Android** app (Play Billing) |
 | [`web/`](https://github.com/emreaydindev/synapcart_web) | `synapcart_web` | Next.js site on Cloudflare Workers (OpenNext): landing, privacy/terms/support, account deletion, password reset, Universal/App Links files |
 | `design/` | | Logo and screenshots |
-| `docs/` | | [Publishing roadmap](docs/ROADMAP.md) |
+| `docs/` | | [Launch checklist](docs/LAUNCH.md), [roadmap](docs/ROADMAP.md) |
 
 ```bash
 git clone --recurse-submodules https://github.com/emreaydindev/synapcart
@@ -31,13 +31,13 @@ The apps are in Turkish by default and also ship in English. The assistant repli
 
 ## Plans
 
-SynapCart is free to use, with an optional **Premium** subscription. On iPhone it is sold through the **App Store**; on Android, through **Google Play**. Both offer monthly and yearly plans. The limits come from [`backend/src/services/plan.ts`](https://github.com/emreaydindev/synapcart_backend/blob/claude/awesome-maxwell-rc20me/src/services/plan.ts), and the web landing page and both paywalls show the same numbers.
+SynapCart is free to use, with an optional **Premium** subscription. On iPhone it is sold through the **App Store**; on Android, through **Google Play**. Both offer monthly and yearly plans. The limits come from [`backend/src/services/plan.ts`](https://github.com/emreaydindev/synapcart_backend/blob/main/src/services/plan.ts), and the web landing page and both paywalls show the same numbers.
 
 | | Free | Premium |
 |---|---|---|
 | Assistant messages per day | 5 | 100 (fair-use cap) |
 | Products per search | 3 | 8 |
-| Analysis model | `gemini-2.5-flash-lite` | `gemini-2.5-flash` (`PREMIUM_ANALYST_MODEL`) |
+| Analysis model | `gemini-3.5-flash-lite` | `gemini-3.6-flash` (`PREMIUM_ANALYST_MODEL`) |
 | Chat history | Last 10 chats (older ones are locked, not deleted) | Unlimited |
 | Price-drop alerts | – | ✓ |
 | AI product comparison (2–4 products) | – | ✓ |
@@ -52,8 +52,8 @@ Daily quotas reset at 00:00 UTC. Premium falls back to Free automatically once t
  │  Android app (Compose)    │ ◀── SSE stream ── │  api. / staging-api.             │
  │   └ shared KMP module     │                   │  agent: Gemini · SerpAPI         │
  │  StoreKit 2 ─ signed JWS ─┼─────────────────▶ │  D1 (SQLite) · Cache API         │
- │  Play Billing ─ token ────┼─────────────────▶ │  Email Service · Rate Limiting   │
- │  FCM/APNs ◀───────────────┼── price alerts ── │  Cron Trigger: daily price check │
+ │  Play Billing ─ token ────┼─────────────────▶ │  Resend email · Rate Limiting    │
+ │  FCM/APNs ◀───────────────┼── price alerts ── │  Cron Trigger: price checks      │
  └───────────────────────────┘                   └──────────────▲───────────────────┘
           ▲ Universal Links / App Links                         │ /api rewrite
  ┌────────┴──────────────────┐                                  │
@@ -73,7 +73,7 @@ Daily quotas reset at 00:00 UTC. Premium falls back to Free automatically once t
   - **iOS:** the app buys with StoreKit 2, using `appAccountToken` set to the user id. It sends the signed transaction to `POST /billing/apple/verify`, which checks the x5c chain up to Apple Root CA G3 plus the signature, bundle and product. The app finishes the transaction only after the server accepts it. App Store Server Notifications V2 keep renewals, expiries and refunds in sync.
   - **Android:** Play Billing sends the purchase token to `POST /billing/google/verify` (Play Developer API), and RTDN keeps it in sync.
   - `plan_source` records which store sold the plan. An inactive subscription from one store never cancels an active one from the other.
-- **Price alerts:** a Premium user sets a target price on a favorite. Both apps register FCM tokens; iOS goes through Firebase with an APNs key. A daily Cron Trigger re-searches those products and pushes through FCM HTTP v1 when a price reaches the target. Tapping the notification opens the product.
+- **Price alerts:** a Premium user sets a target price on a favorite. Both apps register FCM tokens; iOS goes through Firebase with an APNs key. An hourly Cron Trigger re-searches each product about once a day and pushes through FCM HTTP v1 when a price reaches the target. Tapping the notification opens the product.
 - **Compare:** `POST /chat/compare` asks Gemini for pros and cons per product, the recommended item and a verdict, in the user's language.
 - **Web** (`web/`): the Next.js site runs on Workers via OpenNext and rewrites `/api/*` to the API.
   - It hosts the pages both stores need: privacy, terms, support and the web account-deletion page.
@@ -104,7 +104,7 @@ cd mobile
 cd iosApp && xcodegen generate && open SynapCart.xcodeproj   # macOS: Debug scheme -> http://localhost:8001/
 ```
 
-See `mobile/README.md` and [`mobile/docs/IOS_RELEASE.md`](https://github.com/emreaydindev/synapcart_mobile/blob/claude/awesome-maxwell-rc20me/docs/IOS_RELEASE.md), which is the App Store submission checklist.
+See `mobile/README.md` and [`mobile/docs/IOS_RELEASE.md`](https://github.com/emreaydindev/synapcart_mobile/blob/main/docs/IOS_RELEASE.md), which is the App Store submission checklist.
 
 ### Web
 
