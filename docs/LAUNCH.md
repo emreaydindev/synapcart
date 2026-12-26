@@ -20,8 +20,9 @@ Written 26 December 2026. Store rules and prices change, so check the linked pag
 
 Both stores have rules the apps don't meet yet.
 
-- [ ] **AI consent screen.** Before the first message, say that chat messages go to Google Gemini and that search terms go to SerpAPI, and ask for permission. Apple guideline 5.1.2(i) requires explicit permission before personal data is shared with third-party AI. Needed on iOS and Android, in Turkish and English, with a way to withdraw it in Profile.
-- [ ] **"Report this answer".** A button on each assistant answer that sends a report to the backend or the support inbox. Google Play's [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/13985936) requires reporting inside the app.
+- [x] **AI consent screen.** Before the first message, say that chat messages go to Google Gemini and that search terms go to SerpAPI, and ask for permission. Apple guideline 5.1.2(i) requires explicit permission before personal data is shared with third-party AI. Needed on iOS and Android, in Turkish and English, with a way to withdraw it in Profile.
+- [x] **"Report this answer".** A button on each assistant answer that sends a report to the backend or the support inbox. Google Play's [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/13985936) requires reporting inside the app.
+- [ ] **Read the reported answers regularly** 🧑. Reports are stored in the `answer_reports` table; the command to list them is in `backend/CLAUDE.md`. Nothing emails you when one arrives.
 - [ ] **English legal pages.** The apps ship in English but `/privacy`, `/terms`, `/support` and `/delete-account` are Turkish only.
 
 Strongly recommended for version 1.0:
