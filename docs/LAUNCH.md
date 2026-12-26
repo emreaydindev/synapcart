@@ -1,0 +1,246 @@
+# SynapCart launch checklist
+
+Everything left before SynapCart is public on the App Store and Google Play. Work from top to bottom: later sections depend on earlier ones. Tick items here as they are done.
+
+Written 26 December 2026. Store rules and prices change, so check the linked page before relying on a number.
+
+**Who:** 🧑 only the owner can do it (accounts, money, legal). 💻 code change.
+
+## Where things stand
+
+| Part | State |
+|---|---|
+| Backend code | Ready. Tests pass. |
+| Staging API and website | Live |
+| Production API and website | **Not working:** the website returns error 525 and the API can't be reached |
+| iOS and Android apps | Feature-complete. Never tested with real store purchases or real push. |
+| Store records, products, listings | Not visible from the code; assume not started |
+
+## 1. Must be built before submission 💻
+
+Both stores have rules the apps don't meet yet.
+
+- [ ] **AI consent screen.** Before the first message, say that chat messages go to Google Gemini and that search terms go to SerpAPI, and ask for permission. Apple guideline 5.1.2(i) requires explicit permission before personal data is shared with third-party AI. Needed on iOS and Android, in Turkish and English, with a way to withdraw it in Profile.
+- [ ] **"Report this answer".** A button on each assistant answer that sends a report to the backend or the support inbox. Google Play's [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/13985936) requires reporting inside the app.
+- [ ] **English legal pages.** The apps ship in English but `/privacy`, `/terms`, `/support` and `/delete-account` are Turkish only.
+
+Strongly recommended for version 1.0:
+
+- [ ] **Limit price alerts per Premium user.** Every active alert costs about one paid search a day, and there is no limit (see section 2).
+- [ ] **Crash reporting** (for example Firebase Crashlytics) in both apps. Without it, crashes are only visible through store reports. Update the privacy answers when it is added.
+- [ ] **Keep the login token in the iOS Keychain.** It is now a file in the app's private storage, excluded from backups.
+- [ ] **Email verification at sign-up.** Today anyone can register with someone else's address, and can make new accounts to get more free messages.
+
+## 2. Decide costs and capacity 🧑
+
+What one user action costs:
+
+| Action | Gemini calls | SerpAPI searches |
+|---|---|---|
+| A shopping message | 3 (route, keywords, answer) | 1 |
+| An off-topic message | 1 | 0 |
+| A comparison | 1 | 0 |
+| One active price alert | 0 | about 30 a month |
+
+Limits you will meet, in the order you will probably meet them:
+
+| Limit | Value | What it means |
+|---|---|---|
+| SerpAPI free plan | [250 searches a month](https://serpapi.com/pricing) | Enough for testing only |
+| Resend free plan | 100 emails a day, 3,000 a month | Password resets and account deletions |
+| Workers Free | [10 ms CPU per request](https://developers.cloudflare.com/workers/platform/limits/) | Password hashing and Apple certificate checks are close to this |
+| Price-alert job on Workers Free | about 165 alerts a day | 11 runs × 15 alerts |
+| Workers Free | 100,000 requests a day | Far away at launch |
+
+- [ ] **Check that Premium makes money.** `Configuration.storekit` has a test price of 59.99 a month. SerpAPI's [100,000-search plan](https://serpapi.com/high-volume) is listed at $725 a month, about $0.007 a search. A Premium user who sends all 100 messages every day uses 3,000 searches a month, about $22, before Gemini costs and the store's commission. Either raise the price, lower the daily limit, or limit alerts. The limits are in `backend/src/services/plan.ts`; the website and both paywalls repeat them.
+- [ ] Choose the SerpAPI plan. Example: 1,000 users sending 3 messages a day need about 90,000 searches a month.
+- [ ] Turn on billing for the Gemini API project and set a budget alert. Check [current prices](https://ai.google.dev/gemini-api/docs/pricing) for `gemini-3.5-flash-lite` and `gemini-3.6-flash`.
+- [ ] Set a usage alert in SerpAPI and Resend.
+- [ ] Move to **Workers Paid** (recommended). Then set `PASSWORD_ITERATIONS` to `100000` and raise `JOB_BATCH_SIZE` in `backend/wrangler.jsonc`.
+- [ ] Decide the launch countries, final prices, and whether there is a free trial.
+
+## 3. Accounts and legal 🧑
+
+- [ ] Apple Developer Program membership. Note the **Team ID**.
+- [ ] App Store Connect: accept the **Paid Apps Agreement** and fill in tax and bank details. Subscriptions don't work without it, not even in the sandbox.
+- [ ] Google Play Console account with identity verification finished.
+- [ ] Google Play **payments profile** (merchant account) with tax and bank details.
+- [ ] If the Play account is personal and was created after 13 November 2023: a closed test with at least 12 testers for 14 days in a row is required before production ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)). **Start this early; it sets the earliest Android date.**
+- [ ] EU trader status in both stores (Digital Services Act), if you sell in the EU. Trader contact details are shown publicly.
+- [ ] Decide who the legal **data controller** is (a person or a company, with an address), and put it in `controller` in `web/lib/site.ts`.
+- [ ] Create the support inbox, test that it receives mail, and set `supportEmail` in `web/lib/site.ts`. It is now `destek@synapcart.emreaydin.dev`.
+- [ ] Have someone qualified read the privacy policy and terms (KVKK, GDPR, sending data abroad, distance selling).
+- [ ] Check that SerpAPI's and Google Shopping's terms allow showing results in a commercial app.
+- [ ] Check that the name "SynapCart" is free in both stores and as a trademark.
+
+## 4. Merge the code
+
+- [x] Merge PR 1 in `synapcart_backend`, `synapcart_web` and `synapcart_mobile`, using **Create a merge commit** (not squash).
+- [x] In each repo, change PR 2's base to `main`, mark it ready, and merge it the same way.
+- [x] Merge PR 1 in `synapcart`, then the pull request that brings PR 2's docs to `main`.
+- [x] Before merging, add the GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the backend and web repos. Without them the staging deploy that runs after a merge fails.
+- [ ] Protect `main` in all four repos and require the CI checks.
+- [ ] Add required reviewers to the GitHub environment `production`, so a tag can't deploy without approval.
+
+## 5. Production server
+
+### Cloudflare 🧑
+
+- [ ] The database `synapcart-prod` already exists. Put its id, `313ac8c8-ebc9-40f8-a8fc-4b1e0049eca0`, in `backend/wrangler.jsonc` (it is all zeros now).
+
+- [ ] Set each production secret with `npx wrangler secret put NAME --env=""`:
+  - [ ] `SECRET_KEY`: new, random, at least 32 characters, different from staging
+  - [ ] `GEMINI_API_KEY`
+  - [ ] `SERP_API_KEY`
+  - [ ] `RESEND_API_KEY`
+  - [ ] `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
+  - [ ] `PLAY_RTDN_TOKEN`: long and random
+  - [ ] `FIREBASE_SERVICE_ACCOUNT_JSON`
+  - [ ] Optional: `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (faster subscription updates)
+- [ ] Use separate Gemini and SerpAPI keys for staging and production, so testing can't use up the production quota.
+- [ ] Apply the migrations and deploy the API (in `synapcart_backend`):
+
+```bash
+npm run db:migrate:prod && npm run deploy:prod
+```
+
+- [ ] Deploy the website (in `synapcart_web`):
+
+```bash
+npm run deploy
+```
+
+- [ ] Remove any old DNS record for `synapcart.emreaydin.dev` that points to Vercel. The 525 error means Cloudflare still forwards to an old server; the Worker's custom domain must replace it.
+- [ ] Check that the API answers:
+
+```bash
+curl https://api.synapcart.emreaydin.dev/api/v1/health
+```
+
+- [ ] Disconnect the `synapcart_web` repo from Vercel (it still builds every push), then delete the old Vercel site (`synapcart-web.vercel.app` is still online) and the old Render service and database.
+
+### Email 🧑
+
+- [ ] Verify `synapcart.emreaydin.dev` in Resend: SPF, DKIM and DMARC records.
+- [ ] Send a password reset and an account deletion email to Gmail, Outlook and iCloud. Check that they don't land in spam.
+
+### Safety
+
+- [ ] Move the keys in `synapcart_secrets/` to a password manager. The folder is gitignored; never commit it, because this repo is public.
+- [ ] Practise a D1 Time Travel restore on staging once, and write down the steps.
+- [ ] Set an uptime check on `/api/v1/health` and on the website.
+- [ ] Set a Cloudflare alert for Worker errors.
+
+## 6. Firebase and push 🧑
+
+- [ ] Android app `com.neilb.synapcart` in Firebase. Put `google-services.json` in `mobile/app/`.
+- [ ] iOS app with the same id. Put `GoogleService-Info.plist` in `mobile/iosApp/SynapCart/Resources/`.
+- [ ] Upload an **APNs Auth Key** (.p8) under Project settings → Cloud Messaging.
+- [ ] Give the backend service account permission to send Cloud Messaging messages.
+- [ ] Send a real price alert to a real iPhone and a real Android phone. Tapping it must open the product.
+
+## 7. iOS
+
+The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
+
+### Set up 🧑
+
+- [ ] Register the App ID `com.neilb.synapcart` with Push Notifications and Associated Domains.
+- [ ] Put the Team ID in `mobile/iosApp/project.yml` and in `web/public/.well-known/apple-app-site-association` (twice), then deploy the website.
+- [ ] Create the app in App Store Connect. Put its numeric Apple ID in `APPLE_APP_ID` (backend, both environments) and in `appStoreUrl` and `appStoreId` (`web/lib/site.ts`).
+- [ ] Create the subscription group with `synapcart_premium_monthly` and `synapcart_premium_yearly`: prices, Turkish and English names, and a review screenshot.
+- [ ] Set the App Store Server Notifications **V2** URLs for production and sandbox, and send a test notification.
+- [ ] Create an App Store Connect API key for fastlane. Add the GitHub secrets `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_CONTENT`, `APPLE_TEAM_ID` and `GOOGLE_SERVICE_INFO_PLIST`.
+
+### Test on a real iPhone (TestFlight)
+
+- [ ] Register, onboarding, chat, product, favorite, compare, profile
+- [ ] Buy monthly and yearly, restore, cancel, let it expire, refund
+- [ ] The password reset link in an email opens the app
+- [ ] Sign out, sign in with another account: Premium must not move to it
+- [ ] Delete the account inside the app
+- [ ] No network, slow network, app sent to the background during an answer
+- [ ] Turkish and English; largest text size; VoiceOver; the oldest supported system (iOS 17) and a small iPhone
+
+### Listing and submission
+
+- [ ] Name, subtitle, description, keywords, category, copyright, in Turkish and English
+- [ ] iPhone 6.9" screenshots in both languages ([current sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications))
+- [ ] Privacy policy URL `/privacy`, support URL `/support`
+- [ ] The description or EULA field links to the terms of use (required for subscriptions)
+- [ ] App Privacy answers match `PrivacyInfo.xcprivacy` and the privacy policy
+- [ ] Age rating questionnaire, including the AI questions
+- [ ] Review notes: a working demo account with Premium, and what the assistant does
+- [ ] Attach **both subscriptions** to the first version. They are reviewed together with it.
+- [ ] Choose manual release, so you control the moment it goes live
+
+## 8. Android
+
+### Set up 🧑
+
+- [ ] Create the upload key and store it with its passwords in a password manager. Create `mobile/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+- [ ] Create the app in Play Console and turn on Play App Signing.
+- [ ] Copy the **app-signing** SHA-256 into `web/public/.well-known/assetlinks.json`, then deploy the website. Add it to Firebase too.
+- [ ] Create the subscription `synapcart_premium` with base plans `monthly` and `yearly`, and activate them.
+- [ ] Link a Google Cloud service account with access to orders and subscriptions. Its key is `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+- [ ] Real-time developer notifications: create a Pub/Sub topic with a push subscription to `https://api.synapcart.emreaydin.dev/api/v1/billing/google/rtdn?token=<PLAY_RTDN_TOKEN>`, then send a test notification.
+- [ ] Add license testers.
+
+### Build and test
+
+- [ ] Raise `versionCode` in `mobile/app/build.gradle.kts` for every upload, then build (in `synapcart_mobile`):
+
+```bash
+./gradlew :app:bundleRelease
+```
+
+- [ ] Upload `app/build/outputs/bundle/release/app-release.aab` to **internal testing** and install it from Play. Purchases only work in builds installed from Play.
+- [ ] Repeat the iOS test list on a real phone. Also test Android 7 (API 24) and Android 16, the back gesture, TalkBack, and a purchase that stays pending.
+- [ ] Read the Play pre-launch report and fix crashes.
+- [ ] Run the closed test (12 testers for 14 days, if it applies), then apply for production access.
+
+### Listing and forms
+
+- [ ] Title, short and full description, in Turkish and English
+- [ ] Icon 512 × 512, feature graphic 1024 × 500, at least two phone screenshots
+- [ ] Contact email, category
+- [ ] Privacy policy URL, and the account deletion URL `/delete-account`
+- [ ] **Data safety** form, matching the privacy policy
+- [ ] Content rating, target audience (not children), ads declaration (no ads)
+- [ ] App access: a demo account for the reviewers
+- [ ] AI-generated content, financial features and any other declarations Play Console asks for
+
+## 9. Website
+
+- [ ] The real support email, data controller and App Store ID are live (sections 3 and 7).
+- [ ] Hide each store badge until that app is public, or its link goes to a missing page.
+- [ ] Use the official Google Play badge artwork.
+- [ ] `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` open as JSON on the production domain.
+- [ ] Password reset and account deletion work from start to finish on the production domain.
+
+## 10. Release day
+
+- [ ] Server and website first, then the apps. Old app versions must keep working with the new server.
+- [ ] Tag the released commit in every repo (`v1.0.0`). In the backend and web repos, a `v*` tag deploys to production.
+- [ ] iOS: release, using phased release for later updates.
+- [ ] Android: start at 20%, wait 2–3 days, read crashes and reviews, then go to 100%.
+- [ ] Buy a subscription with a real card on both stores, check that Premium turns on, then refund it.
+- [ ] If the server version is bad, go back (the database is not rolled back, so migrations must work with the previous version):
+
+```bash
+npx wrangler rollback --env=""
+```
+
+## 11. The first weeks
+
+- [ ] Daily: Worker errors, SerpAPI and Gemini usage and cost, crashes, support inbox, store reviews.
+- [ ] Compare active subscriptions in the stores with Premium users in the database.
+- [ ] Check that price alerts are not falling behind (more than about 165 active alerts on Workers Free).
+- [ ] Watch for Gemini model shutdowns ([deprecations](https://ai.google.dev/gemini-api/docs/deprecations)).
+
+## Later
+
+- [ ] UI tests for both apps, and tests for the website's reset and deletion pages
+- [ ] A separate app id for staging, so both versions fit on one phone
+- [ ] A minimum-version check, so an old app can be told to update
+- [ ] Sign in with Apple and Google
