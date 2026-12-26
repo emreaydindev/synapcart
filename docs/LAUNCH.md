@@ -75,10 +75,10 @@ Limits you will meet, in the order you will probably meet them:
 
 ## 4. Merge the code
 
-- [ ] Merge PR 1 in `synapcart_backend`, `synapcart_web` and `synapcart_mobile`, using **Create a merge commit** (not squash).
-- [ ] In each repo, change PR 2's base to `main`, mark it ready, and merge it the same way.
-- [ ] Merge PR 1 and then PR 2 in `synapcart`.
-- [ ] Before merging, add the GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the backend and web repos. Without them the staging deploy that runs after a merge fails.
+- [x] Merge PR 1 in `synapcart_backend`, `synapcart_web` and `synapcart_mobile`, using **Create a merge commit** (not squash).
+- [x] In each repo, change PR 2's base to `main`, mark it ready, and merge it the same way.
+- [x] Merge PR 1 in `synapcart`, then the pull request that brings PR 2's docs to `main`.
+- [x] Before merging, add the GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to the backend and web repos. Without them the staging deploy that runs after a merge fails.
 - [ ] Protect `main` in all four repos and require the CI checks.
 - [ ] Add required reviewers to the GitHub environment `production`, so a tag can't deploy without approval.
 
@@ -86,11 +86,7 @@ Limits you will meet, in the order you will probably meet them:
 
 ### Cloudflare 🧑
 
-- [ ] Create the database, then put its id in `backend/wrangler.jsonc` (it is all zeros now):
-
-```bash
-npx wrangler d1 create synapcart-prod
-```
+- [ ] The database `synapcart-prod` already exists. Put its id, `313ac8c8-ebc9-40f8-a8fc-4b1e0049eca0`, in `backend/wrangler.jsonc` (it is all zeros now).
 
 - [ ] Set each production secret with `npx wrangler secret put NAME --env=""`:
   - [ ] `SECRET_KEY`: new, random, at least 32 characters, different from staging
