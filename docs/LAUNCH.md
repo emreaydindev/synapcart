@@ -23,13 +23,14 @@ Both stores have rules the apps don't meet yet.
 - [x] **AI consent screen.** Before the first message, say that chat messages go to Google Gemini and that search terms go to SerpAPI, and ask for permission. Apple guideline 5.1.2(i) requires explicit permission before personal data is shared with third-party AI. Needed on iOS and Android, in Turkish and English, with a way to withdraw it in Profile.
 - [x] **"Report this answer".** A button on each assistant answer that sends a report to the backend or the support inbox. Google Play's [AI-generated content policy](https://support.google.com/googleplay/android-developer/answer/13985936) requires reporting inside the app.
 - [ ] **Read the reported answers regularly** 🧑. Reports are stored in the `answer_reports` table; the command to list them is in `backend/CLAUDE.md`. Nothing emails you when one arrives.
-- [ ] **English legal pages.** The apps ship in English but `/privacy`, `/terms`, `/support` and `/delete-account` are Turkish only.
+- [x] **English legal pages.** `/en/privacy`, `/en/terms`, `/en/support` and `/en/delete-account`; the apps open the page in their own language.
 
 Strongly recommended for version 1.0:
 
 - [ ] **Limit price alerts per Premium user.** Every active alert costs about one paid search a day, and there is no limit (see section 2).
 - [ ] **Crash reporting** (for example Firebase Crashlytics) in both apps. Without it, crashes are only visible through store reports. Update the privacy answers when it is added.
 - [ ] **Keep the login token in the iOS Keychain.** It is now a file in the app's private storage, excluded from backups.
+- [ ] **English emails.** Password reset and account deletion emails, and the `/reset-password` page, are Turkish only.
 - [ ] **Email verification at sign-up.** Today anyone can register with someone else's address, and can make new accounts to get more free messages.
 
 ## 2. Decide costs and capacity 🧑
@@ -70,7 +71,7 @@ Limits you will meet, in the order you will probably meet them:
 - [ ] EU trader status in both stores (Digital Services Act), if you sell in the EU. Trader contact details are shown publicly.
 - [ ] Decide who the legal **data controller** is (a person or a company, with an address), and put it in `controller` in `web/lib/site.ts`.
 - [ ] Create the support inbox, test that it receives mail, and set `supportEmail` in `web/lib/site.ts`. It is now `destek@synapcart.emreaydin.dev`.
-- [ ] Have someone qualified read the privacy policy and terms (KVKK, GDPR, sending data abroad, distance selling).
+- [ ] Have someone qualified read the privacy policy and terms, in both languages, and decide which language prevails if they differ (KVKK, GDPR, sending data abroad, distance selling).
 - [ ] Check that SerpAPI's and Google Shopping's terms allow showing results in a commercial app.
 - [ ] Check that the name "SynapCart" is free in both stores and as a trademark.
 
@@ -167,7 +168,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 
 - [ ] Name, subtitle, description, keywords, category, copyright, in Turkish and English
 - [ ] iPhone 6.9" screenshots in both languages ([current sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications))
-- [ ] Privacy policy URL `/privacy`, support URL `/support`
+- [ ] Privacy policy URL `/privacy`, support URL `/support` (for the English listing `/en/privacy`, `/en/support`)
 - [ ] The description or EULA field links to the terms of use (required for subscriptions)
 - [ ] App Privacy answers match `PrivacyInfo.xcprivacy` and the privacy policy
 - [ ] Age rating questionnaire, including the AI questions

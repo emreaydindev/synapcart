@@ -45,7 +45,7 @@ Make code changes in the submodule's own repo. Commits here only bump submodule 
   - The numbers also appear in `web/lib/site.ts`, the Android strings and the iOS paywall table; change them together.
 - **AI consent and reports:**
   - Nothing goes to Gemini or SerpAPI until the user agrees (Apple guideline 5.1.2(i)). The server refuses with 403 `ai_consent_required`, and both apps ask before the first message or comparison. Profile withdraws it with `PATCH /user/me {ai_consent}`.
-  - The consent text (Android strings) and the providers in `web/app/privacy/page.tsx` must list the same recipients and data; change them together.
+  - The consent text (Android strings) and the providers in the web privacy policy (`app/(tr)/privacy` and `app/(en)/en/privacy`) must list the same recipients and data; change them together.
   - Every AI answer has a "Report this answer" button that posts to `/chat/reports` (Google Play's AI-generated content policy).
 - **Billing:** `plan_source` (`apple` or `google`) records the store, and one store's inactive subscription never downgrades the other's active one.
   - **iOS:** StoreKit 2 products `synapcart_premium_monthly`/`_yearly`, with `appAccountToken` set to the user id. The app sends the signed transaction to `POST /billing/apple/verify`, and the backend verifies the x5c chain against the pinned Apple Root CA G3. The app finishes the transaction only after the server accepts it. App Store Server Notifications V2 go to `/billing/apple/notifications`.
