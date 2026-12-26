@@ -27,11 +27,12 @@ Both stores have rules the apps don't meet yet.
 
 Strongly recommended for version 1.0:
 
-- [ ] **Limit price alerts per Premium user.** Every active alert costs about one paid search a day, and there is no limit (see section 2).
-- [ ] **Crash reporting** (for example Firebase Crashlytics) in both apps. Without it, crashes are only visible through store reports. Update the privacy answers when it is added.
-- [ ] **Keep the login token in the iOS Keychain.** It is now a file in the app's private storage, excluded from backups.
-- [ ] **English emails.** Password reset and account deletion emails, and the `/reset-password` page, are Turkish only.
-- [ ] **Email verification at sign-up.** Today anyone can register with someone else's address, and can make new accounts to get more free messages.
+- [x] **Limit price alerts per Premium user:** 10 active alerts.
+- [x] **Crash reporting** with Firebase Crashlytics in both apps. It starts working once the Firebase files are in place (section 6).
+- [x] **Login token in the iOS Keychain.**
+- [x] **English emails, reset page and server messages.**
+- [x] **Email verification.** A free account must confirm its address before its first message. Premium accounts are exempt.
+- [x] **Minimum-version check.** `MIN_IOS_VERSION` and `MIN_ANDROID_VERSION` in `backend/wrangler.jsonc` make older apps ask for an update.
 
 ## 2. Decide costs and capacity 🧑
 
@@ -49,12 +50,12 @@ Limits you will meet, in the order you will probably meet them:
 | Limit | Value | What it means |
 |---|---|---|
 | SerpAPI free plan | [250 searches a month](https://serpapi.com/pricing) | Enough for testing only |
-| Resend free plan | 100 emails a day, 3,000 a month | Password resets and account deletions |
+| Resend free plan | 100 emails a day, 3,000 a month | Sign-ups, password resets and account deletions. **More than 100 sign-ups in a day means new users can't verify.** |
 | Workers Free | [10 ms CPU per request](https://developers.cloudflare.com/workers/platform/limits/) | Password hashing and Apple certificate checks are close to this |
 | Price-alert job on Workers Free | about 165 alerts a day | 11 runs × 15 alerts |
 | Workers Free | 100,000 requests a day | Far away at launch |
 
-- [ ] **Check that Premium makes money.** `Configuration.storekit` has a test price of 59.99 a month. SerpAPI's [100,000-search plan](https://serpapi.com/high-volume) is listed at $725 a month, about $0.007 a search. A Premium user who sends all 100 messages every day uses 3,000 searches a month, about $22, before Gemini costs and the store's commission. Either raise the price, lower the daily limit, or limit alerts. The limits are in `backend/src/services/plan.ts`; the website and both paywalls repeat them.
+- [ ] **Check that Premium makes money.** `Configuration.storekit` has a test price of 59.99 a month. SerpAPI's [100,000-search plan](https://serpapi.com/high-volume) is listed at $725 a month, about $0.007 a search. A Premium user who sends all 100 messages every day uses 3,000 searches a month, about $22, before Gemini costs and the store's commission. Ten active alerts add about 300 searches, about $2 a month. Either raise the price or lower the limits. The limits are in `backend/src/services/plan.ts`; the website and both paywalls repeat them.
 - [ ] Choose the SerpAPI plan. Example: 1,000 users sending 3 messages a day need about 90,000 searches a month.
 - [ ] Turn on billing for the Gemini API project and set a budget alert. Check [current prices](https://ai.google.dev/gemini-api/docs/pricing) for `gemini-3.5-flash-lite` and `gemini-3.6-flash`.
 - [ ] Set a usage alert in SerpAPI and Resend.
@@ -88,7 +89,7 @@ Limits you will meet, in the order you will probably meet them:
 
 ### Cloudflare 🧑
 
-- [ ] The database `synapcart-prod` already exists. Put its id, `313ac8c8-ebc9-40f8-a8fc-4b1e0049eca0`, in `backend/wrangler.jsonc` (it is all zeros now).
+- [x] The id of the database `synapcart-prod` is in `backend/wrangler.jsonc`.
 
 - [ ] Set each production secret with `npx wrangler secret put NAME --env=""`:
   - [ ] `SECRET_KEY`: new, random, at least 32 characters, different from staging
@@ -124,7 +125,8 @@ curl https://api.synapcart.emreaydin.dev/api/v1/health
 ### Email 🧑
 
 - [ ] Verify `synapcart.emreaydin.dev` in Resend: SPF, DKIM and DMARC records.
-- [ ] Send a password reset and an account deletion email to Gmail, Outlook and iCloud. Check that they don't land in spam.
+- [ ] Move Resend to a paid plan before launch, or watch the 100-a-day limit closely. If email stops working, set `REQUIRE_EMAIL_VERIFICATION` to `"false"` in `backend/wrangler.jsonc` and deploy, so new users aren't locked out.
+- [ ] Send a verification, a password reset and an account deletion email, in Turkish and English, to Gmail, Outlook and iCloud. Check that they don't land in spam.
 
 ### Safety
 
@@ -138,6 +140,7 @@ curl https://api.synapcart.emreaydin.dev/api/v1/health
 - [ ] Android app `com.neilb.synapcart` in Firebase. Put `google-services.json` in `mobile/app/`.
 - [ ] iOS app with the same id. Put `GoogleService-Info.plist` in `mobile/iosApp/SynapCart/Resources/`.
 - [ ] Upload an **APNs Auth Key** (.p8) under Project settings → Cloud Messaging.
+- [ ] Turn on **Crashlytics** for both apps, cause a test crash in a TestFlight and an internal-testing build, and check that readable reports arrive.
 - [ ] Give the backend service account permission to send Cloud Messaging messages.
 - [ ] Send a real price alert to a real iPhone and a real Android phone. Tapping it must open the product.
 
@@ -156,7 +159,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 
 ### Test on a real iPhone (TestFlight)
 
-- [ ] Register, onboarding, chat, product, favorite, compare, profile
+- [ ] Register, verify the email, onboarding, chat, product, favorite, compare, profile
 - [ ] Buy monthly and yearly, restore, cancel, let it expire, refund
 - [ ] The password reset link in an email opens the app
 - [ ] Sign out, sign in with another account: Premium must not move to it
@@ -170,7 +173,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 - [ ] iPhone 6.9" screenshots in both languages ([current sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications))
 - [ ] Privacy policy URL `/privacy`, support URL `/support` (for the English listing `/en/privacy`, `/en/support`)
 - [ ] The description or EULA field links to the terms of use (required for subscriptions)
-- [ ] App Privacy answers match `PrivacyInfo.xcprivacy` and the privacy policy
+- [ ] App Privacy answers match `PrivacyInfo.xcprivacy` and the privacy policy, including crash data (not linked to the user)
 - [ ] Age rating questionnaire, including the AI questions
 - [ ] Review notes: a working demo account with Premium, and what the assistant does
 - [ ] Attach **both subscriptions** to the first version. They are reviewed together with it.
@@ -207,7 +210,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 - [ ] Icon 512 × 512, feature graphic 1024 × 500, at least two phone screenshots
 - [ ] Contact email, category
 - [ ] Privacy policy URL, and the account deletion URL `/delete-account`
-- [ ] **Data safety** form, matching the privacy policy
+- [ ] **Data safety** form, matching the privacy policy, including crash logs
 - [ ] Content rating, target audience (not children), ads declaration (no ads)
 - [ ] App access: a demo account for the reviewers
 - [ ] AI-generated content, financial features and any other declarations Play Console asks for
@@ -215,10 +218,11 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 ## 9. Website
 
 - [ ] The real support email, data controller and App Store ID are live (sections 3 and 7).
-- [ ] Hide each store badge until that app is public, or its link goes to a missing page.
+- [x] The store badges are hidden until launch.
+- [ ] On the day each app is public, set `appStoreLive` or `playStoreLive` to `true` in `web/lib/site.ts` and deploy.
 - [ ] Use the official Google Play badge artwork.
 - [ ] `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association` open as JSON on the production domain.
-- [ ] Password reset and account deletion work from start to finish on the production domain.
+- [ ] Email verification, password reset and account deletion work from start to finish on the production domain.
 
 ## 10. Release day
 
@@ -244,5 +248,4 @@ npx wrangler rollback --env=""
 
 - [ ] UI tests for both apps, and tests for the website's reset and deletion pages
 - [ ] A separate app id for staging, so both versions fit on one phone
-- [ ] A minimum-version check, so an old app can be told to update
 - [ ] Sign in with Apple and Google

@@ -39,7 +39,7 @@ SynapCart is free to use, with an optional **Premium** subscription. On iPhone i
 | Products per search | 3 | 8 |
 | Analysis model | `gemini-3.5-flash-lite` | `gemini-3.6-flash` (`PREMIUM_ANALYST_MODEL`) |
 | Chat history | Last 10 chats (older ones are locked, not deleted) | Unlimited |
-| Price-drop alerts | – | ✓ |
+| Price-drop alerts | – | 10 |
 | AI product comparison (2–4 products) | – | ✓ |
 
 Daily quotas reset at 00:00 UTC. Premium falls back to Free automatically once the subscription expires. The store that sold the subscription handles payments, renewals, cancellations and refunds.
