@@ -58,4 +58,25 @@ Make code changes in the submodule's own repo. Commits here only bump submodule 
 - **Account deletion:** the web `/delete-account` page handles `/auth/delete-request` and `/auth/delete-confirm` (the stores' web deletion URL). Both apps delete in-app with `DELETE /user/me`, which App Store Guideline 5.1.1(v) requires.
 - **API changes:** when you change an API response shape, update the backend route, the shared DTOs in `mobile/shared/.../data/model/Models.kt` and, for auth, reset or deletion, the web pages together.
 
+## Adding a feature
+
+Ask these first, because the answers decide where the code goes:
+
+- Is it Free or Premium? If it is limited, what is the number, and which 402 `code` does it return?
+- What does one use cost in Gemini calls and SerpAPI searches?
+- Does it store or share new personal data? Then the privacy policy, `PrivacyInfo.xcprivacy` and both stores' privacy forms change too.
+- Do app versions already in the stores keep working with the new server? Only add fields and routes; never rename or remove them.
+
+Then build it in this order:
+
+1. **Database** (`backend/migrations/`): add a new numbered file; never edit an applied one. It must also work with the previous server version, so a rollback is safe. Update the row types in `src/db.ts`.
+2. **Backend:** the request schema in `src/lib/validation.ts`, the logic in `src/services/`, a thin route in `src/routes/`. Use `requireUser` or `requirePremium`, check ownership, and add `rateLimit` if it costs money. Put limits in `src/services/plan.ts`. Add tests in `test/`, with outside services mocked.
+3. **Shared client** (`mobile/shared/`): the DTO in `data/model/Models.kt`, the call in `data/remote/SynapCartApi.kt`, a repository method, and a Swift-friendly function in `shared/SynapCartClient.kt`. Test with `MockEngine` in `SharedTest.kt`. Call the repository directly; add a use case only when it holds real logic.
+4. **Text:** Android `values/strings.xml` (Turkish) and `values-en/strings.xml`, then run `iosApp/scripts/generate_resources.py` for iOS.
+5. **Android:** a screen and ViewModel in `app/.../ui/screens/<feature>/`, and a route in `ui/navigation/`.
+6. **iOS:** a view in `iosApp/SynapCart/Features/<Feature>/`, reusing `Design/Components.swift`.
+7. **Website and docs:** plan numbers in `web/lib/site.ts`, legal pages if data use changed, and the `CLAUDE.md` of each repo you touched.
+
+Release the server first, then the apps.
+
 User-facing text is Turkish by default, with English for both apps (the iOS strings are generated from the Android ones) and agent replies in the user's `language`.
