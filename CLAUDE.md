@@ -39,9 +39,13 @@ Make code changes in the submodule's own repo. Commits here only bump submodule 
 - **Auth:**
   - JWTs (HS256, 7 days, `sub` = email) embed `token_version`. A reset or password change bumps it, which revokes every token.
   - The shared client clears the session on any authenticated 401 and fires `SessionEvents.expired`, and both apps return to Login.
+  - A free account must verify its email (`POST /auth/verify-email`, web `/verify-email`) before the assistant answers. `/user/me` returns `needs_email_verification`, and `REQUIRE_EMAIL_VERIFICATION` in the backend switches it off.
+- **Languages:** the server answers errors in the language of `Accept-Language` (Turkish by default). Emails follow the user's language and link to `/…` or `/en/…` on the website.
+- **App versions:** `GET /app-config` returns the oldest supported version per platform; older apps show only an update screen.
+- **Crash reports:** Firebase Crashlytics in both apps, off in debug builds and without the Firebase config files.
 - **Plans and quota:**
-  - `backend/src/services/plan.ts` is the source of truth. Free has 5 messages per day (UTC), 3 products, flash-lite and the 10 newest chats. Premium has 100 per day, 8 products, `PREMIUM_ANALYST_MODEL`, unlimited history, price alerts and compare.
-  - Limit errors are HTTP 402 `{detail, code}` with `quota_exceeded`, `premium_required` or `history_locked`, and both apps open their paywall on them.
+  - `backend/src/services/plan.ts` is the source of truth. Free has 5 messages per day (UTC), 3 products, flash-lite and the 10 newest chats. Premium has 100 per day, 8 products, `PREMIUM_ANALYST_MODEL`, unlimited history, 10 price alerts and compare.
+  - Limit errors are HTTP 402 `{detail, code}` with `quota_exceeded`, `premium_required` or `history_locked`, and both apps open their paywall on them. Others are 403 `email_unverified` and `ai_consent_required`, and 409 `alert_limit`.
   - The numbers also appear in `web/lib/site.ts`, the Android strings and the iOS paywall table; change them together.
 - **AI consent and reports:**
   - Nothing goes to Gemini or SerpAPI until the user agrees (Apple guideline 5.1.2(i)). The server refuses with 403 `ai_consent_required`, and both apps ask before the first message or comparison. Profile withdraws it with `PATCH /user/me {ai_consent}`.
@@ -51,7 +55,7 @@ Make code changes in the submodule's own repo. Commits here only bump submodule 
   - **iOS:** StoreKit 2 products `synapcart_premium_monthly`/`_yearly`, with `appAccountToken` set to the user id. The app sends the signed transaction to `POST /billing/apple/verify`, and the backend verifies the x5c chain against the pinned Apple Root CA G3. The app finishes the transaction only after the server accepts it. App Store Server Notifications V2 go to `/billing/apple/notifications`.
   - **Android:** Play `synapcart_premium` with `obfuscatedAccountId` set to the user id, verified at `POST /billing/google/verify`. RTDN goes to `/billing/google/rtdn?token=`.
 - **Price alerts:**
-  - `PATCH /favorites/{id}` sets `target_price` (Premium).
+  - `PATCH /favorites/{id}` sets `target_price` (Premium, at most 10).
   - Both apps register FCM tokens with `POST /user/me/device-token {token, platform}`.
   - The backend's hourly Cron Trigger (`src/jobs/priceCheck.ts`) checks each alert about once a day and sends FCM HTTP v1 pushes with an APNs payload. The data is `{type, favorite_id, link, price}`, and tapping the notification opens that product.
   - Without the Firebase config files (`google-services.json` / `GoogleService-Info.plist`) or `FIREBASE_SERVICE_ACCOUNT_JSON`, push is a no-op.
