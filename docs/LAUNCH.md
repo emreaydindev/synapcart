@@ -2,7 +2,7 @@
 
 Everything left before SynapCart is public on the App Store and Google Play. Work from top to bottom: later sections depend on earlier ones. Tick items here as they are done.
 
-Written 26 December 2026. Store rules and prices change, so check the linked page before relying on a number.
+Written 26 December 2026, updated 28 December 2026. Store rules and prices change, so check the linked page before relying on a number.
 
 **Who:** 🧑 only the owner can do it (accounts, money, legal). 💻 code change.
 
@@ -12,9 +12,10 @@ Written 26 December 2026. Store rules and prices change, so check the linked pag
 |---|---|
 | Backend code | Ready. Tests pass. |
 | Staging API and website | Live |
-| Production API and website | **Not working:** the website returns error 525 and the API can't be reached |
+| Production API and website | Live. **The assistant and all email are off** until the Gemini, SerpAPI and Resend keys are set (section 5) |
 | iOS and Android apps | Feature-complete. Never tested with real store purchases or real push. |
-| Store records, products, listings | Not visible from the code; assume not started |
+| Google Play | Internal testing is live for two testers. Both subscriptions are active. The store listing and forms are partly done (section 8); nothing has been sent for review. |
+| App Store | Paused by the owner. Assume not started. |
 
 ## 1. Must be built before submission 💻
 
@@ -66,12 +67,12 @@ Limits you will meet, in the order you will probably meet them:
 
 - [ ] Apple Developer Program membership. Note the **Team ID**.
 - [ ] App Store Connect: accept the **Paid Apps Agreement** and fill in tax and bank details. Subscriptions don't work without it, not even in the sandbox.
-- [ ] Google Play Console account with identity verification finished.
+- [x] Google Play Console account.
 - [ ] Google Play **payments profile** (merchant account) with tax and bank details.
 - [ ] If the Play account is personal and was created after 13 November 2023: a closed test with at least 12 testers for 14 days in a row is required before production ([Google's rule](https://support.google.com/googleplay/android-developer/answer/14151465)). **Start this early; it sets the earliest Android date.**
 - [ ] EU trader status in both stores (Digital Services Act), if you sell in the EU. Trader contact details are shown publicly.
-- [ ] Decide who the legal **data controller** is (a person or a company, with an address), and put it in `controller` in `web/lib/site.ts`.
-- [ ] Create the support inbox, test that it receives mail, and set `supportEmail` in `web/lib/site.ts`. It is now `destek@synapcart.emreaydin.dev`.
+- [x] The legal **data controller** is Emre Aydın, as a person (`controller` in `web/lib/site.ts`). The policy shows no postal address yet; ask about it in the legal review below.
+- [ ] Make `support@synapcart.emreaydin.dev` receive mail and test it. The address is already public on the website and in Google Play, but mail to it bounces. Cloudflare Email Routing (free) can forward it; the main domain already uses it.
 - [ ] Have someone qualified read the privacy policy and terms, in both languages, and decide which language prevails if they differ (KVKK, GDPR, sending data abroad, distance selling).
 - [ ] Check that SerpAPI's and Google Shopping's terms allow showing results in a commercial app.
 - [ ] Check that the name "SynapCart" is free in both stores and as a trademark.
@@ -92,35 +93,37 @@ Limits you will meet, in the order you will probably meet them:
 - [x] The id of the database `synapcart-prod` is in `backend/wrangler.jsonc`.
 
 - [ ] Set each production secret with `npx wrangler secret put NAME --env=""`:
-  - [ ] `SECRET_KEY`: new, random, at least 32 characters, different from staging
+  - [x] `SECRET_KEY`: new, random, at least 32 characters, different from staging
   - [ ] `GEMINI_API_KEY`
   - [ ] `SERP_API_KEY`
   - [ ] `RESEND_API_KEY`
-  - [ ] `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
-  - [ ] `PLAY_RTDN_TOKEN`: long and random
-  - [ ] `FIREBASE_SERVICE_ACCOUNT_JSON`
+  - [x] `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
+  - [x] `PLAY_RTDN_TOKEN`: long and random
+  - [x] `FIREBASE_SERVICE_ACCOUNT_JSON`
   - [ ] Optional: `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (faster subscription updates)
 - [ ] Use separate Gemini and SerpAPI keys for staging and production, so testing can't use up the production quota.
-- [ ] Apply the migrations and deploy the API (in `synapcart_backend`):
+- [x] Apply the migrations and deploy the API (in `synapcart_backend`):
 
 ```bash
 npm run db:migrate:prod && npm run deploy:prod
 ```
 
-- [ ] Deploy the website (in `synapcart_web`):
+- [x] Deploy the website (in `synapcart_web`):
 
 ```bash
 npm run deploy
 ```
 
-- [ ] Remove any old DNS record for `synapcart.emreaydin.dev` that points to Vercel. The 525 error means Cloudflare still forwards to an old server; the Worker's custom domain must replace it.
-- [ ] Check that the API answers:
+- [x] `synapcart.emreaydin.dev` is served by the Worker, not Vercel.
+- [x] Check that the API answers:
 
 ```bash
 curl https://api.synapcart.emreaydin.dev/api/v1/health
 ```
 
 - [ ] Disconnect the `synapcart_web` repo from Vercel (it still builds every push), then delete the old Vercel site (`synapcart-web.vercel.app` is still online) and the old Render service and database.
+
+- The hourly job (price alerts, Apple subscription refresh) runs only in production. Workers Free allows 5 cron triggers per account, so staging has none.
 
 ### Email 🧑
 
@@ -137,7 +140,7 @@ curl https://api.synapcart.emreaydin.dev/api/v1/health
 
 ## 6. Firebase and push 🧑
 
-- [ ] Android app `com.neilb.synapcart` in Firebase. Put `google-services.json` in `mobile/app/`.
+- [x] Android app `com.neilb.synapcart` in Firebase, with `google-services.json` in `mobile/app/` (gitignored).
 - [ ] iOS app with the same id. Put `GoogleService-Info.plist` in `mobile/iosApp/SynapCart/Resources/`.
 - [ ] Upload an **APNs Auth Key** (.p8) under Project settings → Cloud Messaging.
 - [ ] Turn on **Crashlytics** for both apps, cause a test crash in a TestFlight and an internal-testing build, and check that readable reports arrive.
@@ -183,12 +186,13 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 
 ### Set up 🧑
 
-- [ ] Create the upload key and store it with its passwords in a password manager. Create `mobile/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
-- [ ] Create the app in Play Console and turn on Play App Signing.
-- [ ] Copy the **app-signing** SHA-256 into `web/public/.well-known/assetlinks.json`, then deploy the website. Add it to Firebase too.
-- [ ] Create the subscription `synapcart_premium` with base plans `monthly` and `yearly`, and activate them.
-- [ ] Link a Google Cloud service account with access to orders and subscriptions. Its key is `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
-- [ ] Real-time developer notifications: create a Pub/Sub topic with a push subscription to `https://api.synapcart.emreaydin.dev/api/v1/billing/google/rtdn?token=<PLAY_RTDN_TOKEN>`, then send a test notification.
+- [x] The upload key and `keystore.properties` are in `synapcart_secrets/` (gitignored). Copy `keystore.properties` to `mobile/` to build a release.
+- [ ] **Back up the upload key and its passwords** in a password manager. They exist only on one Mac.
+- [x] Create the app in Play Console and turn on Play App Signing.
+- [x] The **app-signing** SHA-256 is in `web/public/.well-known/assetlinks.json` and live.
+- [x] The subscription `synapcart_premium` has active base plans `monthly` (₺149.99 in Turkey) and `yearly` (₺1,499.99). Google converts the price elsewhere.
+- [x] The service account `play-billing-service` may view financial data and manage orders and subscriptions.
+- [ ] Real-time developer notifications: the topic `play-rtdn` exists and Play sends to it. Still missing: a **push subscription** on that topic (no expiry) whose endpoint is the URL in `synapcart_secrets/play-rtdn-endpoint.txt`. Then send a test notification from Play Console. Without it, renewals and cancellations reach the server late.
 - [ ] Add license testers.
 
 ### Build and test
@@ -199,25 +203,28 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 ./gradlew :app:bundleRelease
 ```
 
-- [ ] Upload `app/build/outputs/bundle/release/app-release.aab` to **internal testing** and install it from Play. Purchases only work in builds installed from Play.
+- [x] Upload `app/build/outputs/bundle/release/app-release.aab` to **internal testing**. Build 3 (1.0.0) went live on 28 December 2026.
+- [ ] Install it from Play on a real phone. Purchases only work in builds installed from Play.
 - [ ] Repeat the iOS test list on a real phone. Also test Android 7 (API 24) and Android 16, the back gesture, TalkBack, and a purchase that stays pending.
 - [ ] Read the Play pre-launch report and fix crashes.
 - [ ] Run the closed test (12 testers for 14 days, if it applies), then apply for production access.
 
 ### Listing and forms
 
-- [ ] Title, short and full description, in Turkish and English
-- [ ] Icon 512 × 512, feature graphic 1024 × 500, at least two phone screenshots
-- [ ] Contact email, category
-- [ ] Privacy policy URL, and the account deletion URL `/delete-account`
-- [ ] **Data safety** form, matching the privacy policy, including crash logs
-- [ ] Content rating, target audience (not children), ads declaration (no ads)
-- [ ] App access: a demo account for the reviewers
-- [ ] AI-generated content, financial features and any other declarations Play Console asks for
+- [x] Title, short and full description, in Turkish and English (`design/store/android/*/listing.md`)
+- [x] Icon, feature graphic and five phone screenshots per language, in the Play Console asset library
+- [ ] Decide which store pictures to declare as made with AI, on the listing's Review step. The two banners and the products in the screenshots were drawn by code an AI wrote.
+- [x] Contact email and website, category Shopping
+- [x] Privacy policy URL, content rating, ads (none), health, government, financial features, advertising ID
+- [ ] App access: a demo account for the reviewers. Do this once the API keys work, because the account must be verified and the assistant must answer. The next two items stay locked until then.
+- [ ] Target audience: 18 and over
+- [ ] **Data safety**: filled in and saved as a draft; submit it after the target audience is set.
+- The rating answers say the app doesn't promote alcohol, tobacco, weapons or adult products. `backend/src/lib/restricted.ts` and the router prompt enforce that. `POST /chat/compare` takes its products from the request and is not filtered.
 
 ## 9. Website
 
-- [ ] The real support email, data controller and App Store ID are live (sections 3 and 7).
+- [x] The support email and data controller are live.
+- [ ] The App Store ID is live (section 7).
 - [x] The store badges are hidden until launch.
 - [ ] On the day each app is public, set `appStoreLive` or `playStoreLive` to `true` in `web/lib/site.ts` and deploy.
 - [ ] Use the official Google Play badge artwork.
