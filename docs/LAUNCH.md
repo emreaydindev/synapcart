@@ -191,7 +191,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 - [x] Create the app in Play Console and turn on Play App Signing.
 - [x] The **app-signing** SHA-256 is in `web/public/.well-known/assetlinks.json` and live.
 - [x] The subscription `synapcart_premium` has active base plans `monthly` (₺149.99 in Turkey) and `yearly` (₺1,499.99). Google converts the price elsewhere.
-- [ ] Check that `play-billing-service` (Play Console → Users and permissions) may view financial data and manage orders and subscriptions. It is an active user, but its permissions were not checked.
+- [x] The service account `play-billing-service` may view financial data and manage orders and subscriptions.
 - [ ] Real-time developer notifications: the topic `play-rtdn` exists and Play sends to it. Still missing: a **push subscription** on that topic (no expiry) whose endpoint is the URL in `synapcart_secrets/play-rtdn-endpoint.txt`. Then send a test notification from Play Console. Without it, renewals and cancellations reach the server late.
 - [ ] Add license testers.
 
@@ -203,7 +203,7 @@ The detailed steps are in `mobile/docs/IOS_RELEASE.md`.
 ./gradlew :app:bundleRelease
 ```
 
-- [x] Upload `app/build/outputs/bundle/release/app-release.aab` to **internal testing**.
+- [x] Upload `app/build/outputs/bundle/release/app-release.aab` to **internal testing**. Build 3 (1.0.0) went live on 28 December 2026.
 - [ ] Install it from Play on a real phone. Purchases only work in builds installed from Play.
 - [ ] Repeat the iOS test list on a real phone. Also test Android 7 (API 24) and Android 16, the back gesture, TalkBack, and a purchase that stays pending.
 - [ ] Read the Play pre-launch report and fix crashes.
